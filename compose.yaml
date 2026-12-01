@@ -1,0 +1,39 @@
+name: web-ois-hw05
+
+services:
+  api:
+    build: ./api
+    image: web-ois-api:local
+    container_name: web-ois-hw05-api
+    working_dir: /app
+    command: fastapi dev app/main.py --host 0.0.0.0 --port 8000
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./api:/app
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://webois:webois@db:5432/webois
+      COOKIE_SECURE: "0"  # Локальный HTTP для проверки сессий; для HTTPS ставить 1
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18
+    container_name: web-ois-hw05-db
+    command: postgres -c timezone=Asia/Tomsk
+    env_file: .env
+    ports:
+      - "5434:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./db:/db:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U webois -d webois"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data:
