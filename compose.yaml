@@ -1,0 +1,47 @@
+name: web-ois-hw07
+services:
+  api:
+    build: ./api
+    image: web-ois-hw07-api:local
+    working_dir: /app
+    command: fastapi dev app/main.py --host 0.0.0.0 --port 8000
+    ports:
+      - "8003:8000"
+    volumes:
+      - ./api:/app
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18
+    command: postgres -c timezone=Asia/Tomsk
+    env_file: .env
+    ports:
+      - "5436:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./db:/db:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U webois -d webois"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  web:
+    build: ./web
+    image: web-ois-hw07-web:local
+    command: npx nuxt dev --host 0.0.0.0 --port 3000
+    ports:
+      - "3002:3000"
+    volumes:
+      - ./web:/app
+      - /app/node_modules
+      - /app/.nuxt
+    env_file: .env
+    depends_on:
+      - api
+
+volumes:
+  db-data:
